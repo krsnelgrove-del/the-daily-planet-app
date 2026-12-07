@@ -6,9 +6,9 @@
 
 Spin the planet, see where it's day and where it's night, and hover markers to open story popups that stay pinned to the globe as it moves.
 
-<!-- Add your deployed URL here, then uncomment:
-[![Live Demo](https://img.shields.io/badge/Live_Demo-the--daily--planet-1e6fd9?style=for-the-badge&logo=vercel&logoColor=white)](https://YOUR-DEPLOYMENT-URL.vercel.app/home)
--->
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-the--daily--planet-1e6fd9?style=for-the-badge&logo=vercel&logoColor=white)](https://the-daily-planet-app-two.vercel.app/home)
+
 [![GitHub Repo](https://img.shields.io/badge/GitHub-the--daily--planet--app-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/krsnelgrove-del/the-daily-planet-app)
 
 ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
@@ -251,8 +251,7 @@ Known gaps and next steps:
 
 ## Credits
 
-- Built with [three.js](https://threejs.org) and [lil-gui](https://lil-gui.georgealways.com).
-<!-- TODO: credit the source and license of the Earth day/night/specular textures and the lens-flare sprites here. -->
+- Built with [three.js](https://threejs.org)
 
 ## Author
 
