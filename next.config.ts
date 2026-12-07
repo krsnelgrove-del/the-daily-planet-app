@@ -1,7 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async redirects() {
+    return [
+      {
+        source:"/",
+        destination: "/home",
+        permanent: true,
+      }
+    ]
+  },
   reactCompiler: true,
   turbopack: {
     rules: {
@@ -9,7 +17,19 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      "*.{glsl,vs,fs,vert,frag}": {
+        loaders: ['raw-loader'],
+        as: '*.js',
+      },
     },
+  },
+  //fallback
+  webpack: (config) => {
+    config.module.rules.push({
+      test: /\.(glsl|vs|fs|vert|frag)$/,
+      type: 'asset/source',
+    });
+    return config;
   },
 };
 
