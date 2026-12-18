@@ -1,12 +1,29 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+
 "use client"
 
 import { GlobeRenderer } from "@/components/globeRenderer"
 import { getCurrentMeridianLocation } from "@/(utils)/getCurrentMerdianLocation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 
 export default function Home() {
     const meridianLongitude = useRef<number>(0);
+    const hasLoadedCache = useRef(false);
 
+    const visitedOrigin = useLocalStorage("hasVisited", "false");
+    const userID = useLocalStorage("cached_UserID", "");
+
+    const hasVisited = visitedOrigin === "true";
+
+    const databaseResponse = async () => { 
+      return await fetch(
+        "/api/actions/dbConnect", 
+        { cache: "no-store" }
+      ); 
+    };
+
+    
     useEffect(() => {
        meridianLongitude.current = getCurrentMeridianLocation();
     }, [meridianLongitude])
