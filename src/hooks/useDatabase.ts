@@ -12,6 +12,9 @@ export function useDatabase() {
       const res = await fetch(`/api/countries/${code}/posts`);
       const data = await res.json();
       setPosts(data);
+    }
+    catch (error) {
+        console.error(error);
     } finally {
       setLoading(false);
     }
