@@ -33,7 +33,7 @@ function ConvertCoordinatesToCartesian(earthRadius: number, lat: number, lon: nu
     return new THREE.Vector3(x, y, z);
 }
 
-export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY, rotationZ, ref }: RendererProps): ReactNode {
+export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY, rotationZ, ref}: RendererProps): ReactNode {
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const mouseCursorRAW = useRef<HTMLParagraphElement>(null)
     const [renderCamera, setRenderCamera] = useState<THREE.PerspectiveCamera | null>(null)

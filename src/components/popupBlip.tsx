@@ -11,7 +11,7 @@ interface PopupBlipProps {
 const worldPos = new THREE.Vector3()
 const toCamera = new THREE.Vector3()
 
-const GAP_PX = 12 // space between marker and popup
+const GAP_PX = 12 // space between mwarker and popup
 
 const popupStyle =
   'bg-slate-800 text-white p-2 rounded-md shadow-lg text-center w-32 ' +

@@ -7,8 +7,11 @@ export async function GET(
     { params }: { params: Promise<{ countryCode: string }>}
 ) {
   try {
+    console.log("Getting posts from db");
+
     const client = await clientPromise;
     const db = client.db("TDPCluster");
+
 
     const code = (await params).countryCode.toUpperCase();
     if(!/^[A-Z]{2}%/.test(code)) {
