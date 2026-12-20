@@ -9,17 +9,18 @@ export async function GET(
 ) {
   try {
     const code = (await params).countryCode.toUpperCase();
+    const filter = (code != "ALL") ? { country: code } : {} ;
 
+  if(code != "ALL") {
     if (!/^[A-Z]{2}$/.test(code)) {
       return NextResponse.json({ error: "Invalid Country Code" }, { status: 400 });
     }
+  }
 
     const limit = Math.min(Number(request.nextUrl.searchParams.get("limit")) || 20, 100);
 
     const client = await clientPromise;
     const db = client.db("TDP-Posts-Database");
-
-    const filter = { country: code };
 
     const posts = await db
       .collection("posts")

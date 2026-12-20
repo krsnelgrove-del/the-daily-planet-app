@@ -11,6 +11,7 @@ import DayTexture from "../textures/earth/day.jpg";
 import NightTexture from "../textures/earth/night.jpg"
 import SpecularTexture from "../textures/earth/specularClouds.jpg"
 import PopupBlip from './popupBlip'
+import { Post } from '@/hooks/useDatabase'
 
 export interface RendererProps {
     markerRadius: number,
@@ -19,6 +20,7 @@ export interface RendererProps {
     rotationY?: number,
     rotationZ?: number,
     ref: React.RefObject<number>,
+    data: Post[],
 }
 const raycast = new THREE.Raycaster();
 const pointerPosition = new THREE.Vector2();
@@ -33,7 +35,7 @@ function ConvertCoordinatesToCartesian(earthRadius: number, lat: number, lon: nu
     return new THREE.Vector3(x, y, z);
 }
 
-export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY, rotationZ, ref}: RendererProps): ReactNode {
+export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY, rotationZ, ref, data}: RendererProps): ReactNode {
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const mouseCursorRAW = useRef<HTMLParagraphElement>(null)
     const [renderCamera, setRenderCamera] = useState<THREE.PerspectiveCamera | null>(null)
@@ -214,7 +216,22 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
     <div className="flex flex-col absolute bottom-0 left-0 text-white text-xs p-2">
       <p ref={mouseCursorRAW} className="flex absolute bottom-0"></p>
     </div>
-    {(renderCamera && activePlot !== null) ? <PopupBlip mesh={activePlot} camera={renderCamera} contentID={activePlot.userData.contentID} /> : <div/>}
+    
+    {
+      renderCamera && activePlot !== null ? (
+        data.map((post) => (
+          <PopupBlip
+            key={post._id}
+            mesh={activePlot}
+            camera={renderCamera}
+            contentID={activePlot.userData.contentID}
+          />
+        ))
+      ) : (
+        <div />
+      )
+    }
+
   </div>
 )
 }

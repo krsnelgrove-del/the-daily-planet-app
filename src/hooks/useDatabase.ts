@@ -21,16 +21,23 @@ export type Post = {
   source: { name: string; url: string; icon_url: string; priority: number };
 };
 
+/**
+ * getPostsByCountry(code: string) - Fetches all posts from mongodb, filtered by country
+ * 
+ * if string of "ALL" is passed into the code param, all posts will be fetched
+ * @param code - The target country filter.
+ * @returns successfully fetched posts are stored into useDatabase().posts
+ */
 export function useDatabase() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const getPostsByCountry = useCallback(async (code: string) => {
+  const getPostsByCountry = useCallback(async (code?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/countries/${encodeURIComponent(code)}/posts`);
+      const res = await fetch(`/api/countries/${encodeURIComponent(code ?? "ALL")}/posts`);
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
