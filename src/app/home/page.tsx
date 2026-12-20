@@ -5,11 +5,8 @@ import { GlobeRenderer } from "@/components/globeRenderer"
 import { getCurrentMeridianLocation } from "@/(utils)/getCurrentMerdianLocation"
 import { useEffect, useRef, useState } from "react"
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { useDatabase } from "@/hooks/useDatabase";
 
-export default function Home() {
-    const { posts, loading, getPostsByCountry } = useDatabase();
-    
+export default function Home() {    
     const meridianLongitude = useRef<number>(0);
     const hasLoadedCache = useRef(false);
 
