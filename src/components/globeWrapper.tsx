@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { GlobeRenderer } from "./globeRenderer";
 import { getCurrentMeridianLocation } from "@/(utils)/getCurrentMerdianLocation";
 import { useDatabase } from "@/hooks/useDatabase";
 
-
-type PostsMap = Record<string, string[]>;
-
-export default function GlobeWrapper({ initData }: { initData: PostsMap }) {
-    const { posts, loading, getPostsByCountry } = useDatabase();
+export default function GlobeWrapper() {
     const meridianLongitude = useRef<number>(0);
+    const { posts, loading, error, getPostsByCountry } = useDatabase();
 
 
         useEffect(() => {
-           meridianLongitude.current = getCurrentMeridianLocation();
+            meridianLongitude.current = getCurrentMeridianLocation();
+            
+            getPostsByCountry("US");
+            console.log(posts);
+            
         }, [meridianLongitude])
 
     return (

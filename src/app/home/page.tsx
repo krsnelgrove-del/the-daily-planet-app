@@ -5,6 +5,7 @@ import { GlobeRenderer } from "@/components/globeRenderer"
 import { getCurrentMeridianLocation } from "@/(utils)/getCurrentMerdianLocation"
 import { useEffect, useRef, useState } from "react"
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import GlobeWrapper from "@/components/globeWrapper";
 
 export default function Home() {    
     const meridianLongitude = useRef<number>(0);
@@ -15,15 +16,9 @@ export default function Home() {
 
     const hasVisited = visitedOrigin === "true";
 
-
-    //set meridian location
-    useEffect(() => {
-       meridianLongitude.current = getCurrentMeridianLocation();
-    }, [meridianLongitude])
-
     return (
     <main className="relative h-dvh overflow-hidden">
-        <GlobeRenderer ref={meridianLongitude} markerRadius={0.05} earthRadius={2} rotationY={0}/>
+        <GlobeWrapper/>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between px-4 py-8 text-center text-white drop-shadow-md">
         <header>
