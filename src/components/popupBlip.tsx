@@ -3,28 +3,30 @@ import { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 
 interface PopupBlipProps {
-  mesh: THREE.Object3D | null
+  mesh: THREE.Object3D
   camera: THREE.Camera
-  post?: Post
-  
+  post: Post
+  interactive?: boolean // pinned popups take clicks; hover previews don't
+  onReadMore?: () => void
+  onClose?: () => void
 }
 
 // Reused every frame instead of allocating new vectors
 const worldPos = new THREE.Vector3()
 const toCamera = new THREE.Vector3()
 
-const GAP_PX = 12 // space between mwarker and popup
+const GAP_PIXELS = 12 // space between marker and popup
 
 const popupStyle =
-  'bg-slate-800 text-white p-2 rounded-md shadow-lg text-center w-32 ' +
+  'bg-slate-800 text-white p-3 rounded-md shadow-lg text-left w-64 ' +
   '[--SLIDE-X:-100%] animate-[slideAndFadeFromLeft_0.3s_ease-out] will-change-[transform,opacity]'
 
-export default function PopupBlip({ mesh, camera, post }: PopupBlipProps) {
+export default function PopupBlip({ mesh, camera, post, interactive = false, onReadMore, onClose }: PopupBlipProps) {
   const divRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const el = divRef.current
-    if (!mesh || !el) return
+    if (!el) return
 
     let frameId = 0
     let lastVisible: boolean | null = null
@@ -41,7 +43,7 @@ export default function PopupBlip({ mesh, camera, post }: PopupBlipProps) {
       const y = (-worldPos.y * 0.5 + 0.5) * window.innerHeight
 
       // Anchor the popup's bottom-centre just above the marker
-      el.style.transform = `translate(${x}px, ${y - GAP_PX}px) translate(-50%, -100%)`
+      el.style.transform = `translate(${x}px, ${y - GAP_PIXELS}px) translate(-50%, -100%)`
 
       const visible = facingCamera && worldPos.z < 1
       if (visible !== lastVisible) {
@@ -56,34 +58,43 @@ export default function PopupBlip({ mesh, camera, post }: PopupBlipProps) {
     return () => cancelAnimationFrame(frameId)
   }, [mesh, camera])
 
-  if (!mesh) return null
-
   return (
     <div
       ref={divRef}
-      className="fixed top-0 left-0 z-50 pointer-events-none will-change-transform"
+      className={`fixed top-0 left-0 z-50 will-change-transform ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
     >
       <div className={popupStyle}>
-        {post ? <BlipContent content={post} /> : <BlipLoading />}
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <span className="text-[10px] uppercase tracking-wide text-slate-400">
+            {post.source.name} · {timeAgo(post.published_at)}
+          </span>
+          {interactive && onClose && (
+            <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-white leading-none">×</button>
+          )}
+        </div>
+
+        <h2 className="text-sm font-bold mb-1 line-clamp-2">{post.title}</h2>
+        <p className="text-xs text-slate-300 line-clamp-3">{post.meta_description}</p>
+
+        {interactive ? (
+          <button
+            onClick={onReadMore}
+            className="mt-2 text-xs font-semibold text-sky-400 hover:text-sky-300"
+          >
+            Read more →
+          </button>
+        ) : (
+          <p className="mt-2 text-[10px] text-slate-500">Click the marker to open</p>
+        )}
       </div>
     </div>
   )
 }
 
-function BlipLoading() {
-  return (
-    <>
-      <h2 className="text-lg font-bold mb-1">Loading...</h2>
-      <p className="text-sm">Please wait while the data loads.</p>
-    </>
-  )
-}
-
-function BlipContent({ content }: { content: Post }) {
-  return (
-    <>
-      <h2 className="text-lg font-bold mb-1">{content.title}</h2>
-      <p className="text-sm">{content.meta_description}</p>
-    </>
-  )
+function timeAgo(iso: string) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (mins < 60) return `${Math.max(mins, 1)}m ago`
+  const hrs = Math.round(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.round(hrs / 24)}d ago`
 }
