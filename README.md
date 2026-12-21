@@ -6,6 +6,7 @@
 
 Spin the planet, see where it's day and where it's night, and hover markers to open story popups that stay pinned to the globe as it moves.
 
+[![CI](https://github.com/krsnelgrove-del/the-daily-planet-app/actions/workflows/ci.yml/badge.svg)](https://github.com/krsnelgrove-del/the-daily-planet-app/actions/workflows/ci.yml)
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-the--daily--planet-1e6fd9?style=for-the-badge&logo=vercel&logoColor=white)](https://the-daily-planet-app-two.vercel.app/home)
 
