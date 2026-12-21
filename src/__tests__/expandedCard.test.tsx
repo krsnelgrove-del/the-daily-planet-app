@@ -2,8 +2,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import ExpandedCard from './expandedCard'
-import { makePost } from '@/test/fixtures'
+import ExpandedCard from '@/components/expandedCard'
+import { makePost } from './fixtures'
 
 function setup(overrides = {}) {
   const user = userEvent.setup()

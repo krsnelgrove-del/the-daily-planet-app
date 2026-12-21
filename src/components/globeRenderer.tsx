@@ -2,6 +2,7 @@
 
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import GUI from 'lil-gui'
 import earthVertexShader from "@/(shaders)/earth/vertex.glsl"
 import earthFragmentShader from "@/(shaders)/earth/fragment.glsl"
 import { ReactNode, useEffect, useRef, useState } from 'react'
@@ -12,6 +13,7 @@ import SpecularTexture from "../textures/earth/specularClouds.jpg"
 import PopupBlip from './popupBlip'
 import ExpandedCard from './expandedCard'
 import { Post } from '@/hooks/useDatabase'
+import { latLonToVector3 } from '@/lib/geo/latLonToVector3'
 
 export interface RendererProps {
     markerRadius: number,
@@ -26,21 +28,6 @@ export interface RendererProps {
 const raycast = new THREE.Raycaster();
 const pointerPosition = new THREE.Vector2();
 const CLICK_DRAG_TOLERANCE_PX = 5;
-
-/**
- * Lat/lon in degrees → position on a three.js SphereGeometry (Y-up).
- * Matches SphereGeometry's default UVs with an equirectangular texture,
- * so a marker sits on the same spot as the country in your day texture.
- */
-export function latLonToVector3(lat: number, lon: number, radius: number, target = new THREE.Vector3()) {
-    const phi = THREE.MathUtils.degToRad(lat);
-    const lambda = THREE.MathUtils.degToRad(lon);
-    return target.set(
-        radius * Math.cos(phi) * Math.cos(lambda),
-        radius * Math.sin(phi),
-        -radius * Math.cos(phi) * Math.sin(lambda),
-    );
-}
 
 function postOf(obj: THREE.Object3D | null): Post | null {
     return (obj?.userData.post as Post | undefined) ?? null;
@@ -107,6 +94,7 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
         canvas.addEventListener("pointerdown", handlePointerDown);
         canvas.addEventListener("pointerup", handlePointerUp);
 
+        const gui = new GUI()
         const scene = new THREE.Scene()
         const textureLoader = new THREE.TextureLoader()
 
@@ -205,6 +193,7 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
             canvas.removeEventListener("pointerup", handlePointerUp);
             timer.dispose()
             controls.dispose()
+            gui.destroy()
             earthGeometry.dispose()
             earthMaterial.dispose()
             earthDayTexture2D.dispose()

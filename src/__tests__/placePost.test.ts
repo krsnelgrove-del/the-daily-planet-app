@@ -5,7 +5,7 @@ import { geoContains } from 'd3-geo'
 import type { Feature, Geometry } from 'geojson'
 import isoCountries from 'i18n-iso-countries'
 import world from 'world-atlas/countries-50m.json'
-import { placePost } from './placePost'
+import { placePost } from '@/lib/placePost'
 
 // Full outlines (all pieces) for checking that a point really is inside the country
 const topo = world as unknown as Topology<{ countries: GeometryCollection }>

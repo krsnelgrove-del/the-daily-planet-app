@@ -20,7 +20,7 @@ vi.mock('@/lib/mongodb', () => ({
   default: Promise.resolve({ db: mongo.db }),
 }))
 
-import { GET } from './route'
+import { GET } from '../app/api/countries/[countryCode]/posts/route'
 
 function call(code: string, query = '') {
   const req = new NextRequest(`http://localhost/api/countries/${code}/posts${query}`)

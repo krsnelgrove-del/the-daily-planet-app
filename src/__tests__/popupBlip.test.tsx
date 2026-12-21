@@ -3,8 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as THREE from 'three'
-import PopupBlip from './popupBlip'
-import { makePost } from '@/test/fixtures'
+import PopupBlip from '@/components/popupBlip'
+import { makePost } from './fixtures'
 
 // Camera on +Z looking at the globe at the origin; viewport 1000×800
 function makeCamera() {
