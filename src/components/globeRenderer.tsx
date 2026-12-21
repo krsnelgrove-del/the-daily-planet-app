@@ -11,6 +11,7 @@ import DayTexture from "../textures/earth/day.jpg";
 import NightTexture from "../textures/earth/night.jpg"
 import SpecularTexture from "../textures/earth/specularClouds.jpg"
 import PopupBlip from './popupBlip'
+import ExpandedCard from './expandedCard'
 import { Post } from '@/hooks/useDatabase'
 
 export interface RendererProps {
@@ -22,49 +23,90 @@ export interface RendererProps {
     ref: React.RefObject<number>,
     data: Post[],
 }
+
 const raycast = new THREE.Raycaster();
 const pointerPosition = new THREE.Vector2();
-let needsRaycast = false;
+const CLICK_DRAG_TOLERANCE_PX = 5;
 
-
-function ConvertCoordinatesToCartesian(earthRadius: number, lat: number, lon: number, rho: number): THREE.Vector3 {
-    const x = earthRadius * (Math.cos(lat) * Math.cos(lon));
-    const y = earthRadius * (Math.cos(lat) * Math.sin(lon));
-    const z = earthRadius * (Math.sin(lat));
-
-    return new THREE.Vector3(x, y, z);
+/**
+ * Lat/lon in degrees → position on a three.js SphereGeometry (Y-up).
+ * Matches SphereGeometry's default UVs with an equirectangular texture,
+ * so a marker sits on the same spot as the country in your day texture.
+ */
+export function latLonToVector3(lat: number, lon: number, radius: number, target = new THREE.Vector3()) {
+    const phi = THREE.MathUtils.degToRad(lat);
+    const lambda = THREE.MathUtils.degToRad(lon);
+    return target.set(
+        radius * Math.cos(phi) * Math.cos(lambda),
+        radius * Math.sin(phi),
+        -radius * Math.cos(phi) * Math.sin(lambda),
+    );
 }
 
-export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY, rotationZ, ref, data}: RendererProps): ReactNode {
+function postOf(obj: THREE.Object3D | null): Post | null {
+    return (obj?.userData.post as Post | undefined) ?? null;
+}
+
+export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY, rotationZ, ref, data }: RendererProps): ReactNode {
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const mouseCursorRAW = useRef<HTMLParagraphElement>(null)
     const [renderCamera, setRenderCamera] = useState<THREE.PerspectiveCamera | null>(null)
+
+    // Scene objects that the markers effect needs to reach
+    const earthRef = useRef<THREE.Mesh | null>(null)
+    const plotsGroupRef = useRef<THREE.Group | null>(null)
+
     const hoveredObject = useRef<THREE.Object3D | null>(null);
+    const [hoveredPlot, setHoveredPlot] = useState<THREE.Object3D | null>(null);  // preview popup
+    const [pinnedPlot, setPinnedPlot] = useState<THREE.Object3D | null>(null);    // clicked, interactive popup
+    const [expandedPost, setExpandedPost] = useState<Post | null>(null);          // full card
 
-    const [activePlot, setActivePlot] = useState<THREE.Object3D | null>(null);
+    const rotX = rotationX ?? 0
+    const rotY = rotationY ?? 0
+    const rotZ = rotationZ ?? 0
 
-
-    const rotationMagnitude = new THREE.Vector3(
-        rotationX ? rotationX : 0, 
-        rotationY ? rotationY : 0, 
-        rotationZ ? rotationZ : 0
-    )
-        
+    // ---- Scene setup (runs once per size / rotation change, NOT per data change) ----
     useEffect(() => {
         const canvas = canvasRef.current
         if (!canvas) return
 
-        const handlePointerMove = (e: PointerEvent) => {
+        let needsRaycast = false;
+
+        // Returns the marker under the pointer, or null.
+        // The earth is included in the test so markers behind the globe can't be hovered.
+        const pickMarker = (camera: THREE.Camera): THREE.Object3D | null => {
+            raycast.setFromCamera(pointerPosition, camera);
+            const hits = raycast.intersectObjects([earth, plotsGroup], true);
+            const first = hits[0]?.object ?? null;
+            return postOf(first) ? first : null;
+        };
+
+        const setPointer = (e: PointerEvent) => {
             pointerPosition.x = (e.clientX / window.innerWidth) * 2 - 1;
             pointerPosition.y = -(e.clientY / window.innerHeight) * 2 + 1;
-            needsRaycast = true;
+        };
 
+        const handlePointerMove = (e: PointerEvent) => {
+            setPointer(e);
+            needsRaycast = true;
             if (mouseCursorRAW.current) {
                 mouseCursorRAW.current.textContent = `${pointerPosition.x.toFixed(2)}, ${pointerPosition.y.toFixed(2)}`;
             }
         };
-        
+
+        // Click = pointerdown + pointerup without dragging (so orbiting doesn't count as a click)
+        let downX = 0, downY = 0;
+        const handlePointerDown = (e: PointerEvent) => { downX = e.clientX; downY = e.clientY; };
+        const handlePointerUp = (e: PointerEvent) => {
+            if (Math.hypot(e.clientX - downX, e.clientY - downY) > CLICK_DRAG_TOLERANCE_PX) return;
+            setPointer(e);
+            setPinnedPlot(pickMarker(camera)); // clicking empty space un-pins
+        };
+
         window.addEventListener("pointermove", handlePointerMove);
+        // Listen on the canvas, not window, so clicks inside popups don't reach the globe
+        canvas.addEventListener("pointerdown", handlePointerDown);
+        canvas.addEventListener("pointerup", handlePointerUp);
 
         const gui = new GUI()
         const scene = new THREE.Scene()
@@ -74,7 +116,6 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
         const earthDayTexture2D = textureLoader.load(DayTexture.src);
         const earthNightTexture2D = textureLoader.load(NightTexture.src);
         const earthSpecularTexture2D = textureLoader.load(SpecularTexture.src);
-        
         earthDayTexture2D.colorSpace = THREE.SRGBColorSpace;
         earthNightTexture2D.colorSpace = THREE.SRGBColorSpace;
 
@@ -97,35 +138,16 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
                 uSolarMeridianLongitude: { value: -ref.current },
             }
         })
-
         const earth = new THREE.Mesh(earthGeometry, earthMaterial);
 
-        // Plotpoint mesh (using MeshBasicMaterial instead of PointsMaterial for proper mesh raycasting)
-        const plotMesh = new THREE.SphereGeometry(markerRadius, 32, 32);
-        const plotMaterial = new THREE.MeshBasicMaterial({
-            color: new THREE.Color(1, 0, 0),
-        })
-
-        // Add to scene
         const objectGroup = new THREE.Group();
         const plotsGroup = new THREE.Group();
-
         objectGroup.add(earth);
-
-        // Plots
-        data.map((post) => {
-            const country = post.country;
-            
-            
-            const plot = new THREE.Mesh(plotMesh, plotMaterial);
-            const coords: THREE.Vector3 = ConvertCoordinatesToCartesian(earthRadius * (1 + markerRadius), 5 * i, 3 * i, 5 * i);
-            plot.position.set(coords.x, coords.y, coords.z);
-            plotsGroup.add(plot);
-            
-        })
-
         objectGroup.add(plotsGroup);
         scene.add(objectGroup);
+
+        earthRef.current = earth
+        plotsGroupRef.current = plotsGroup
 
         // Camera
         const camera = new THREE.PerspectiveCamera(25, window.innerWidth / window.innerHeight, 0.1, 100)
@@ -141,7 +163,6 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
         const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
         renderer.setClearColor('#000011')
 
-        // Sizing
         const resize = () => {
             camera.aspect = window.innerWidth / window.innerHeight
             camera.updateProjectionMatrix()
@@ -157,40 +178,21 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
 
         const tick = () => {
             timer.update()
-            objectGroup.rotation.x = timer.getElapsed() * rotationMagnitude.x
-            objectGroup.rotation.y = timer.getElapsed() * rotationMagnitude.y
-            objectGroup.rotation.z = timer.getElapsed() * rotationMagnitude.z
+            const t = timer.getElapsed()
+            objectGroup.rotation.set(t * rotX, t * rotY, t * rotZ)
 
             if (needsRaycast) {
                 needsRaycast = false;
-                raycast.setFromCamera(pointerPosition, camera);
+                const target = pickMarker(camera);
 
-                const hits = raycast.intersectObjects(plotsGroup.children, false);
-
-                if (hits.length > 0) {
-                    const target = hits[0].object;
-
-
-
-                    if (hoveredObject.current !== target) {
-                        if (hoveredObject.current) {
-
-                            onHoverOut(hoveredObject.current);
-                            hoveredObject.current = target;
-                        }
-
-                        hoveredObject.current = target;
-                        onHoverIn(target);
-                    }
-                } else {
-                    if (hoveredObject.current) {
-
-                        onHoverOut(hoveredObject.current);
-                        hoveredObject.current = null;
-                    }
+                if (hoveredObject.current !== target) {
+                    if (hoveredObject.current) onHoverOut(hoveredObject.current);
+                    if (target) onHoverIn(target);
+                    hoveredObject.current = target;
+                    setHoveredPlot(target); // only when it changes, not every frame
                 }
             }
-            setActivePlot(hoveredObject.current);
+
             controls.update()
             renderer.render(scene, camera)
             frameId = window.requestAnimationFrame(tick)
@@ -200,44 +202,86 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
         return () => {
             window.cancelAnimationFrame(frameId)
             window.removeEventListener('resize', resize)
-            timer.dispose() 
+            window.removeEventListener("pointermove", handlePointerMove);
+            canvas.removeEventListener("pointerdown", handlePointerDown);
+            canvas.removeEventListener("pointerup", handlePointerUp);
+            timer.dispose()
             controls.dispose()
             gui.destroy()
             earthGeometry.dispose()
             earthMaterial.dispose()
-            plotMesh.dispose()
-            plotMaterial.dispose()
+            earthDayTexture2D.dispose()
+            earthNightTexture2D.dispose()
+            earthSpecularTexture2D.dispose()
             renderer.dispose()
-            window.removeEventListener("pointermove", handlePointerMove);
+            earthRef.current = null
+            plotsGroupRef.current = null
+            hoveredObject.current = null
+            setHoveredPlot(null)
+            setPinnedPlot(null)
             setRenderCamera(null)
         }
+    }, [earthRadius, ref, rotX, rotY, rotZ])
 
-    }, [earthRadius, markerRadius, ref, rotationMagnitude.x, rotationMagnitude.y, rotationMagnitude.z, rotationX, rotationY, rotationZ])
+    // ---- Markers (rebuilt whenever the posts change) ----
+    useEffect(() => {
+        const plotsGroup = plotsGroupRef.current
+        if (!plotsGroup) return
+
+        const geometry = new THREE.SphereGeometry(markerRadius, 16, 16);
+        const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0, 0) });
+
+        for (const post of data) {
+            if (!post.location) continue; // country we couldn't place
+            const plot = new THREE.Mesh(geometry, material);
+            latLonToVector3(post.location.lat, post.location.lon, earthRadius + markerRadius, plot.position);
+            plot.userData.post = post; // link mesh → post for hover/click
+            plotsGroup.add(plot);
+        }
+
+        return () => {
+            plotsGroup.clear();
+            geometry.dispose();
+            material.dispose();
+            hoveredObject.current = null;
+            setHoveredPlot(null);
+            setPinnedPlot(null);
+        }
+    }, [data, earthRadius, markerRadius, renderCamera])
+
+    const hoveredPost = postOf(hoveredPlot)
+    const pinnedPost = postOf(pinnedPlot)
 
     return (
-  <div className="relative w-full h-full">
-    <canvas ref={canvasRef} className="fixed top-0 left-0 outline-none" />
-    <div className="flex flex-col absolute bottom-0 left-0 text-white text-xs p-2">
-      <p ref={mouseCursorRAW} className="flex absolute bottom-0"></p>
-    </div>
-    
-    {
-      renderCamera && activePlot !== null ? (
-        data.map((post) => (
-          <PopupBlip
-            key={post._id}
-            mesh={activePlot}
-            camera={renderCamera}
-            post={post}
-          />
-        ))
-      ) : (
-        <div />
-      )
-    }
+        <div className="relative w-full h-full">
+            <canvas ref={canvasRef} className="fixed top-0 left-0 outline-none" />
+            <div className="flex flex-col absolute bottom-0 left-0 text-white text-xs p-2">
+                <p ref={mouseCursorRAW} className="flex absolute bottom-0"></p>
+            </div>
 
-  </div>
-)
+            {/* Hover preview (not clickable; it vanishes when the pointer leaves the marker) */}
+            {renderCamera && hoveredPlot && hoveredPost && hoveredPlot !== pinnedPlot && (
+                <PopupBlip key={`hover-${hoveredPost._id}`} mesh={hoveredPlot} camera={renderCamera} post={hoveredPost} />
+            )}
+
+            {/* Pinned popup (clicked marker) with a working "Read more" button */}
+            {renderCamera && pinnedPlot && pinnedPost && (
+                <PopupBlip
+                    key={`pinned-${pinnedPost._id}`}
+                    mesh={pinnedPlot}
+                    camera={renderCamera}
+                    post={pinnedPost}
+                    interactive
+                    onReadMore={() => setExpandedPost(pinnedPost)}
+                    onClose={() => setPinnedPlot(null)}
+                />
+            )}
+
+            {expandedPost && (
+                <ExpandedCard post={expandedPost} onClose={() => setExpandedPost(null)} />
+            )}
+        </div>
+    )
 }
 
 function onHoverOut(obj: THREE.Object3D) {

@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
-import { placePost } from "@/lib/geo/placePost";
+import { placePost } from "@/lib/placePost";
 
 export async function GET(
   request: NextRequest,
