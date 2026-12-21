@@ -113,12 +113,16 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
         objectGroup.add(earth);
 
         // Plots
-        for (let i = 0; i < 10; i++) {
+        data.map((post) => {
+            const country = post.country;
+            
+            
             const plot = new THREE.Mesh(plotMesh, plotMaterial);
             const coords: THREE.Vector3 = ConvertCoordinatesToCartesian(earthRadius * (1 + markerRadius), 5 * i, 3 * i, 5 * i);
             plot.position.set(coords.x, coords.y, coords.z);
             plotsGroup.add(plot);
-        }
+            
+        })
 
         objectGroup.add(plotsGroup);
         scene.add(objectGroup);
@@ -224,7 +228,7 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
             key={post._id}
             mesh={activePlot}
             camera={renderCamera}
-            contentID={activePlot.userData.contentID}
+            post={post}
           />
         ))
       ) : (

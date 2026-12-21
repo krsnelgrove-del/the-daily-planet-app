@@ -1,10 +1,12 @@
+import { Post } from '@/hooks/useDatabase'
 import { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 
 interface PopupBlipProps {
   mesh: THREE.Object3D | null
   camera: THREE.Camera
-  contentID?: string
+  post?: Post
+  
 }
 
 // Reused every frame instead of allocating new vectors
@@ -17,7 +19,7 @@ const popupStyle =
   'bg-slate-800 text-white p-2 rounded-md shadow-lg text-center w-32 ' +
   '[--SLIDE-X:-100%] animate-[slideAndFadeFromLeft_0.3s_ease-out] will-change-[transform,opacity]'
 
-export default function PopupBlip({ mesh, camera, contentID }: PopupBlipProps) {
+export default function PopupBlip({ mesh, camera, post }: PopupBlipProps) {
   const divRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -62,7 +64,7 @@ export default function PopupBlip({ mesh, camera, contentID }: PopupBlipProps) {
       className="fixed top-0 left-0 z-50 pointer-events-none will-change-transform"
     >
       <div className={popupStyle}>
-        {contentID ? <BlipContent contentID={contentID} /> : <BlipLoading />}
+        {post ? <BlipContent content={post} /> : <BlipLoading />}
       </div>
     </div>
   )
@@ -77,12 +79,11 @@ function BlipLoading() {
   )
 }
 
-function BlipContent({ contentID }: { contentID: string }) {
-  // look up / fetch content by contentID here
+function BlipContent({ content }: { content: Post }) {
   return (
     <>
-      <h2 className="text-lg font-bold mb-1">Content Name</h2>
-      <p className="text-sm">Content description goes here.</p>
+      <h2 className="text-lg font-bold mb-1">{content.title}</h2>
+      <p className="text-sm">{content.meta_description}</p>
     </>
   )
 }

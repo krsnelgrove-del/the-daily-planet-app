@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { placePost } from "@/lib/geo/placePost";
 
 export async function GET(
   request: NextRequest,
@@ -9,14 +10,12 @@ export async function GET(
 ) {
   try {
     const code = (await params).countryCode.toUpperCase();
-    const filter = (code != "ALL") ? { country: code } : {} ;
 
-  if(code != "ALL") {
-    if (!/^[A-Z]{2}$/.test(code)) {
+    if (code !== "ALL" && !/^[A-Z]{2}$/.test(code)) {
       return NextResponse.json({ error: "Invalid Country Code" }, { status: 400 });
     }
-  }
 
+    const filter = code !== "ALL" ? { country: code } : {};
     const limit = Math.min(Number(request.nextUrl.searchParams.get("limit")) || 20, 100);
 
     const client = await clientPromise;
@@ -29,9 +28,14 @@ export async function GET(
       .limit(limit)
       .toArray();
 
-    console.log(`Query ${JSON.stringify(filter)} returned ${posts.length} posts`);
+    // Attach a stable lat/lon inside the post's country.
+    // Long term, compute this once at ingest and store it on the document instead.
+    const withLocation = posts.map((post) => ({
+      ...post,
+      location: post.location ?? placePost(post.id ?? String(post._id), post.country ?? []),
+    }));
 
-    return NextResponse.json(posts);
+    return NextResponse.json(withLocation);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed to fetch posts" }, { status: 500 });
