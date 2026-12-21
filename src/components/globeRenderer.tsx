@@ -2,7 +2,6 @@
 
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import GUI from 'lil-gui'
 import earthVertexShader from "@/(shaders)/earth/vertex.glsl"
 import earthFragmentShader from "@/(shaders)/earth/fragment.glsl"
 import { ReactNode, useEffect, useRef, useState } from 'react'
@@ -108,7 +107,6 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
         canvas.addEventListener("pointerdown", handlePointerDown);
         canvas.addEventListener("pointerup", handlePointerUp);
 
-        const gui = new GUI()
         const scene = new THREE.Scene()
         const textureLoader = new THREE.TextureLoader()
 
@@ -207,7 +205,6 @@ export function GlobeRenderer({ markerRadius, earthRadius, rotationX, rotationY,
             canvas.removeEventListener("pointerup", handlePointerUp);
             timer.dispose()
             controls.dispose()
-            gui.destroy()
             earthGeometry.dispose()
             earthMaterial.dispose()
             earthDayTexture2D.dispose()
