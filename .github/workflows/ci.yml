@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: 26
+  NODE_VERSION: 24
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
@@ -30,10 +30,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -43,6 +43,12 @@ jobs:
 
       - name: Lint
         run: npm run lint --if-present
+
+      # next-env.d.ts and .next/types are generated files (not in git), so create them
+      # first. They hold Next.js's global types (LayoutProps, PageProps) and the
+      # declarations that let you import images like "day.jpg".
+      - name: Generate Next.js types
+        run: npx next typegen
 
       - name: Type-check
         run: npx tsc --noEmit
@@ -56,10 +62,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -69,7 +75,7 @@ jobs:
 
       # Reuses Next.js's build cache between runs so builds get faster
       - name: Cache Next.js build
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: .next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.[jt]s', 'src/**/*.[jt]sx') }}
