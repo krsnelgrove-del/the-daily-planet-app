@@ -1,0 +1,21 @@
+# Dependabot opens pull requests when your dependencies have updates.
+# CI runs on each one, so you can see straight away whether an update breaks anything.
+version: 2
+updates:
+  # npm packages (Next.js, React, three.js, Vitest, ...)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Bundle minor and patch updates into one PR instead of dozens
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # The actions used in .github/workflows (checkout, setup-node, cache)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
